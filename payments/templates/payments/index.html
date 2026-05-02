@@ -1,0 +1,50 @@
+{% extends "payments/base.html" %}
+
+{% block title %}Магазин Stripe{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1 class="title">Магазин</h1>
+    <p class="description">
+        Тестовое задание Django + Stripe платежка
+    </p>
+</div>
+
+<div class="card">
+    <h2>Товары</h2>
+
+    {% if items %}
+        <div class="grid">
+            {% for item in items %}
+                <div class="card">
+                    <h3>{{ item.name }}</h3>
+                    <p class="description">{{ item.description }}</p>
+                    <div class="price">{{ item.price }} {{ item.currency|upper }}</div>
+                    <a class="button" href="{% url 'item_detail' item.id %}">Открыть товар</a>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <p class="small">Активных товаров пока нет</p>
+    {% endif %}
+</div>
+
+<div class="card">
+    <h2>Последние заказы</h2>
+
+    {% if orders %}
+        <div class="grid">
+            {% for order in orders %}
+                <div class="card">
+                    <h3>Заказ #{{ order.id }}</h3>
+                    <p class="small">Статус: {{ order.get_status_display }}</p>
+                    <p class="small">Сумма товаров: {{ order.subtotal }} {{ order.currency|upper }}</p>
+                    <a class="button button-secondary" href="{% url 'order_detail' order.id %}">Открыть заказ</a>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <p class="small">Заказов пока нет</p>
+    {% endif %}
+</div>
+{% endblock %}

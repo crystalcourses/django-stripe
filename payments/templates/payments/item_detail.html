@@ -1,0 +1,56 @@
+{% extends "payments/base.html" %}
+
+{% block title %}Купить {{ item.name }}{% endblock %}
+
+{% block head %}
+<script src="https://js.stripe.com/v3/"></script>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1 class="title">{{ item.name }}</h1>
+    <p class="description">{{ item.description }}</p>
+    <div class="price">{{ item.price }} {{ item.currency|upper }}</div>
+
+    <button class="button" id="buy-button">Купить</button>
+    <div class="error" id="error-message"></div>
+</div>
+
+<script>
+    const stripe = Stripe("{{ stripe_public_key }}");
+    const buyButton = document.getElementById("buy-button");
+    const errorMessage = document.getElementById("error-message");
+
+    buyButton.addEventListener("click", async function () {
+        buyButton.disabled = true;
+        buyButton.textContent = "Переход к оплате...";
+        errorMessage.style.display = "none";
+        errorMessage.textContent = "";
+
+        try {
+            const response = await fetch("{% url 'buy_item' item.id %}", {
+                method: "GET"
+            });
+
+            const session = await response.json();
+
+            if (!response.ok) {
+                throw new Error(session.error || "Не удалось создать платёжную сессию");
+            }
+
+            const result = await stripe.redirectToCheckout({
+                sessionId: session.id
+            });
+
+            if (result.error) {
+                throw new Error(result.error.message);
+            }
+        } catch (error) {
+            errorMessage.textContent = error.message;
+            errorMessage.style.display = "block";
+            buyButton.disabled = false;
+            buyButton.textContent = "Купить";
+        }
+    });
+</script>
+{% endblock %}

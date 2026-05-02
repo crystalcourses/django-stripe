@@ -1,0 +1,84 @@
+{% extends "payments/base.html" %}
+
+{% block title %}Заказ #{{ order.id }}{% endblock %}
+
+{% block head %}
+<script src="https://js.stripe.com/v3/"></script>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1 class="title">Заказ #{{ order.id }}</h1>
+    <p class="description">Статус: {{ order.get_status_display }}</p>
+
+    <table class="table">
+        <thead>
+        <tr>
+            <th>Товар</th>
+            <th>Кол-во</th>
+            <th>Сумма</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for order_item in order.order_items.all %}
+            <tr>
+                <td>{{ order_item.item.name }}</td>
+                <td>{{ order_item.quantity }}</td>
+                <td>{{ order_item.total }} {{ order_item.item.currency|upper }}</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+
+    {% if order.discount %}
+        <p class="small">Скидка: {{ order.discount.name }} — {{ order.discount.percent_off }}%</p>
+    {% endif %}
+
+    {% if order.tax %}
+        <p class="small">Налог: {{ order.tax.name }} — {{ order.tax.percentage }}%</p>
+    {% endif %}
+
+    <div class="price">Сумма товаров: {{ order.subtotal }} {{ order.currency|upper }}</div>
+
+    <button class="button" id="buy-button">Оплатить заказ</button>
+    <div class="error" id="error-message"></div>
+</div>
+
+<script>
+    const stripe = Stripe("{{ stripe_public_key }}");
+    const buyButton = document.getElementById("buy-button");
+    const errorMessage = document.getElementById("error-message");
+
+    buyButton.addEventListener("click", async function () {
+        buyButton.disabled = true;
+        buyButton.textContent = "Переход к оплате...";
+        errorMessage.style.display = "none";
+        errorMessage.textContent = "";
+
+        try {
+            const response = await fetch("{% url 'buy_order' order.id %}", {
+                method: "GET"
+            });
+
+            const session = await response.json();
+
+            if (!response.ok) {
+                throw new Error(session.error || "Не удалось создать платёжную сессию");
+            }
+
+            const result = await stripe.redirectToCheckout({
+                sessionId: session.id
+            });
+
+            if (result.error) {
+                throw new Error(result.error.message);
+            }
+        } catch (error) {
+            errorMessage.textContent = error.message;
+            errorMessage.style.display = "block";
+            buyButton.disabled = false;
+            buyButton.textContent = "Оплатить заказ";
+        }
+    });
+</script>
+{% endblock %}

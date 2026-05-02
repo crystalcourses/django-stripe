@@ -1,0 +1,33 @@
+{% extends "payments/base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1 class="title">{{ title }}</h1>
+    <p class="description">{{ message }}</p>
+
+    {% if session_id %}
+        <p class="small">Stripe Session: {{ session_id }}</p>
+    {% endif %}
+
+    {% if order %}
+        <p class="small">Заказ: #{{ order.id }}</p>
+        <p class="small">Статус заказа: {{ order.get_status_display }}</p>
+
+        {% if order.stripe_payment_intent_id %}
+            <p class="small">Payment Intent: {{ order.stripe_payment_intent_id }}</p>
+        {% endif %}
+
+        <a class="button button-secondary" href="{% url 'order_detail' order.id %}">Открыть заказ</a>
+    {% endif %}
+
+    {% if payment_error %}
+        <div class="error" style="display: block;">{{ payment_error }}</div>
+    {% endif %}
+
+    <div style="margin-top: 16px;">
+        <a class="button" href="{% url 'index' %}">Вернуться в магазин</a>
+    </div>
+</div>
+{% endblock %}
